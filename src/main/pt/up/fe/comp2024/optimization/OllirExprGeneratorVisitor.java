@@ -76,62 +76,84 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         StringBuilder computation = new StringBuilder();
 
         var child = node.getChild(0);
+        OllirExprResult result = visit(child);
+
+        if (!child.getKind().equals(FUNCTION_CALL.toString())) {
+            code.append(child.get("name"));
+            code.append(OptUtils.toOllirType(typeUtils.getExprType(child)));
+            if (child.getObject("isInstance", Boolean.class)) {
+                computation.append("invokevirtual(");
+                String varName = child.get("name");
+                computation.append(varName);
+                computation.append(".");
+            } else {
+                computation.append("invokestatic(");
+            }
+
+            computation.append(result.getCode());
+            computation.append(OptUtils.toOllirType(typeUtils.getExprType(node)));
+            computation.append(node.get("name"));
+            computation.append(OptUtils.toOllirType(typeUtils.getExprType(node)));
+            computation.append(END_STMT);
+
+            var className = typeUtils.getExprType(child).getName();
+            computation.append(className);
+            computation.append(", \"");
+
+            var functionName = node.get("name");
+            computation.append(functionName);
+
+            /*for (int i = 1; i < node.getNumChildren(); i++) {
+                code.append(visit(node.getJmmChild(i)).getCode());
+            }
+
+            if (node.getNumChildren() == 1) {
+                code.delete(code.length() - 2, code.length());
+            }*/
+
+            computation.append(")");
+
+            if (node.getParent().getKind().equals(ASSIGN_STMT.toString())) {
+                var retType = typeUtils.getExprType(node);
+                computation.append(OptUtils.toOllirType(retType));
+            } else {
+                computation.append(".V");
+            }
+            computation.append(END_STMT);
+
+            return new OllirExprResult(code.toString());
+        }
+            /*for (int i = 1; i < node.getNumChildren(); i++) {
+                code.append(visit(node.getJmmChild(i)).getCode());
+            }
+
+            if (node.getNumChildren() == 1) {
+                code.delete(code.length() - 2, code.length());
+            }
+
+            code.append(")");*/
 
         var type = OptUtils.toOllirType(typeUtils.getExprType(child));
-        OllirExprResult result = visit(child);
+        var currentTemp = OptUtils.getTemp();
 
         computation.append(result.getComputation());
         computation.append(code);
-        computation.append(ASSIGN);
+        computation.append(currentTemp);
+        computation.append(" " + ASSIGN);
         computation.append(type);
-        //computation.append(END_STMT);
+        computation.append(" invokevirtual(");
+        computation.append(result.getCode());
+        computation.append(", \"");
+        computation.append(child.get("name"));
+        computation.append("\")");
+        computation.append(OptUtils.toOllirType(typeUtils.getExprType(child)));
+        computation.append(END_STMT);
 
-        code.append(OptUtils.getTemp());
+        code.append(currentTemp);
         code.append(type);
 
         return new OllirExprResult(code.toString(), computation.toString());
-        /*
-        if (child.getObject("isInstance", Boolean.class)) {
-            code.append("invokevirtual(");
-            String varName = child.get("name");
-            code.append(varName);
-            code.append(".");
-        } else {
-            code.append("invokestatic(");
-        }
 
-        code.append(result.getCode());
-        code.append(typeUtils.getExprType(node));
-        code.append(node.get("name"));
-        code.append(typeUtils.getExprType(node));
-        code.append(END_STMT);
-
-        var className = typeUtils.getExprType(child).getName();
-        code.append(className);
-        code.append(", \"");
-
-        var functionName = node.get("name");
-        code.append(functionName);
-        code.append("\", ");
-
-        for (int i = 1; i < node.getNumChildren(); i++) {
-            code.append(visit(node.getJmmChild(i)).getCode());
-        }
-
-        if (node.getNumChildren() == 1) {
-            code.delete(code.length() - 2, code.length());
-        }
-
-        code.append(")");
-
-        if (node.getParent().getKind().equals(ASSIGN_STMT.toString())) {
-            var retType = typeUtils.getExprType(node);
-            code.append(OptUtils.toOllirType(retType));
-        } else {
-            code.append(".V");
-        }
-
-        return new OllirExprResult(code.toString());*/
     }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {

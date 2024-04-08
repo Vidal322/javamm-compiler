@@ -9,7 +9,6 @@ class CMI {
         c = new CMI();
         c.f1().f2();
 
-
         return 0;
     }
 
@@ -20,4 +19,5 @@ class CMI {
     public int f2() {
         return 0;
     }
+
 }
