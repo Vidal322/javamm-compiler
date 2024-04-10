@@ -53,6 +53,7 @@ public class JasminGenerator {
         generators.put(Field.class, this::generateField);
         generators.put(PutFieldInstruction.class, this::generatePutFieldInst);
         generators.put(GetFieldInstruction.class, this::generateGetFieldInst);
+        generators.put(CallInstruction.class, this::generateCall);
     }
 
 
@@ -86,11 +87,9 @@ public class JasminGenerator {
         // generate a single constructor method
         String defaultConstructor = ";default constructor\n" +
                 ".method public <init>()V\n" +
-                "aload_0\n" +
-                "invokespecial " +
-                superClassName +
-                ".<init>()V\n" +
-                "return\n" +
+                TAB + "aload_0\n" +
+                TAB + "invokespecial " + superClassName + ".<init>()V\n" +
+                TAB + "return\n" +
                 ".end method\n";
 
         for(var field : ollirResult.getOllirClass().getFields()) {
@@ -184,8 +183,8 @@ public class JasminGenerator {
         // TODO: Hardcoded for int type, needs to be expanded
 
         var operandCode = switch (operand.getType().getTypeOfElement()) {
-            case INT32, BOOLEAN -> "istore_";
-            case OBJECTREF, CLASS, STRING, ARRAYREF -> "astore_"; //TODO: Class pode não estar certo
+            case INT32, BOOLEAN -> "istore ";
+            case OBJECTREF, CLASS, STRING, ARRAYREF -> "astore "; //TODO: Class pode não estar certo
             case THIS, VOID -> null;
         };
         code.append(operandCode);
@@ -204,7 +203,7 @@ public class JasminGenerator {
     private String generateOperand(Operand operand) {
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
-        return "iload_" + reg + NL;
+        return "iload " + reg + NL;
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
@@ -282,7 +281,7 @@ public class JasminGenerator {
 
     private String generatePutFieldInst(PutFieldInstruction putFieldInstruction) {
         var code = new StringBuilder();
-        code.append("aload_");
+        code.append("aload ");
         code.append(putFieldInstruction.getObject().getParamId());
         code.append(NL);
         code.append(generators.apply(putFieldInstruction.getValue()));
@@ -307,9 +306,29 @@ public class JasminGenerator {
         code.append("\n.field ").append(modifier).append(fieldName).append(" ");
         code.append(toJasminType(field.getFieldType().getTypeOfElement())).append(NL);
 
-
-
         return code.toString();
     }
 
+    private String generateCall(CallInstruction callInstruction) {
+        StringBuilder code = new StringBuilder();
+        switch (callInstruction.getInvocationType()) {
+            case invokevirtual:
+                break;
+            case invokespecial:
+                break;
+            case invokestatic:
+                break;
+            case invokeinterface:
+                break;
+            case arraylength:
+                break;
+            case ldc:
+                break;
+            case NEW:
+                code.append("new ");
+                code.append(callInstruction.getReturnType());
+                break;
+        }
+        return code.toString();
+    }
 }
